@@ -1,45 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import type { TryOnKind } from "../data";
 import { PoseSmoother, lowestPart, readView, type Pt } from "../tryon/pose";
 import { bodyFrom, bodyFromShoulders, hemText, shoulderSpanCm, type Body } from "../tryon/garments";
 import { drawGuide } from "../tryon/guide";
 import { MEASURE, TABLE_HEAD, recommendedSize, sizeFit, sizeRows, whyText } from "../tryon/sizing";
 import { cmToInput, fmtHeight, fmtLen, inputToCm, CM_PER_IN, type Unit } from "../tryon/units";
+import { getLandmarker, startCamera } from "../tryon/camera";
+import type { Measurements } from "../tryon/measure";
+import MeasureScan from "./MeasureScan";
 
 // A fit guide: your measurements pick the size, and the camera shows outlines of the best size and the size you
 // picked on your body. Everything runs in the browser (MediaPipe finds the body); nothing is uploaded.
-// Keep the wasm version in sync with @mediapipe/tasks-vision in package.json.
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
-const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const MAX_CANVAS_PX = 1280;
 const HINT_EVERY_MS = 300;
-
-type Mode = "VIDEO" | "IMAGE";
-const landmarkers: Partial<Record<Mode, Promise<PoseLandmarker>>> = {};
-function getLandmarker(mode: Mode) {
-  if (!landmarkers[mode]) {
-    const created = (async () => {
-      const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-      const create = (delegate: "GPU" | "CPU") =>
-        PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: mode, numPoses: 1 });
-      try {
-        return await create("GPU");
-      } catch {
-        return await create("CPU");
-      }
-    })();
-    landmarkers[mode] = created;
-    created.catch(() => delete landmarkers[mode]);
-  }
-  return landmarkers[mode]!;
-}
 
 type Source = { kind: "camera" } | { kind: "photo"; image: ImageBitmap };
 type Step =
   | { name: "intro" }
   | { name: "fit"; source: Source }
   | { name: "snapshot"; url: string; source: Source }
+  | { name: "measure"; attempt: number }
   | { name: "error"; message: string };
 
 type Props = { productName: string; kind: TryOnKind; size: string; onClose: () => void; onChoose: (size: string) => void };
@@ -52,6 +33,7 @@ export default function TryOn({ productName, kind, size: startSize, onClose, onC
   const [unitText, setUnit] = useStored("umey-tryon-unit", "cm");
   const unit: Unit = unitText === "in" ? "in" : "cm"; // measurements are stored in cm whatever the unit
   const [pickedSize, setSize] = useState(startSize); // "" until the user picks one here or on the product page
+  const [scans, setScans] = useState(0); // bumped after a camera scan, so the measurement fields show the new values
   const urls = useRef<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -90,6 +72,21 @@ export default function TryOn({ productName, kind, size: startSize, onClose, onC
     }
   };
 
+  // Fill in the measurements from a camera scan: this product's one goes in the field, the other is remembered for
+  // the other product type (tees use chest, leggings hips).
+  const applyScan = (m: Measurements) => {
+    const mine = kind === "tee" ? m.chest : m.hips;
+    const other = kind === "tee" ? m.hips : m.chest;
+    if (mine !== undefined) setBodyText(String(mine));
+    try {
+      if (other !== undefined) localStorage.setItem(`umey-tryon-${kind === "tee" ? "hips" : "chest"}`, String(other));
+    } catch {
+      /* storage unavailable */
+    }
+    setScans((n) => n + 1);
+    setStep({ name: "intro" });
+  };
+
   const onSnapshot = (blob: Blob, source: Source) => {
     const url = URL.createObjectURL(blob);
     urls.current.push(url);
@@ -125,7 +122,7 @@ export default function TryOn({ productName, kind, size: startSize, onClose, onC
                 ) : (
                   <FeetInchesField key="h-in" cm={heightText} onChange={setHeightText} />
                 )}
-                <LengthField key={`b-${unit}`} id="tryon-body" label={measure.label} unit={unit} cm={bodyText} onChange={setBodyText} />
+                <LengthField key={`b-${unit}-${scans}`} id="tryon-body" label={measure.label} unit={unit} cm={bodyText} onChange={setBodyText} />
                 <div className="tryon-units" role="group" aria-label="Units">
                   {(["cm", "in"] as const).map((u) => (
                     <button key={u} className={`chip ${unit === u ? "on" : ""}`} aria-pressed={unit === u} onClick={() => setUnit(u)}>{u}</button>
@@ -135,6 +132,13 @@ export default function TryOn({ productName, kind, size: startSize, onClose, onC
               <p className="small muted" style={{ margin: 0 }}>
                 {measure.how} Your height sets the scale on camera.
               </p>
+              <div className="tryon-scan-row">
+                <span className="small muted">No tape measure?</span>
+                <button className="btn-pill outline" onClick={() => setStep({ name: "measure", attempt: 0 })} disabled={!heightOk}>
+                  Measure me with the camera
+                </button>
+                {!heightOk && <span className="small muted">Enter your height first.</span>}
+              </div>
               {ready ? (
                 <p className="tryon-rec" role="status">
                   {bestFit.warn ? <>None of our sizes fits well. Closest: <b>{best}</b></> : <>Your size: <b>{best}</b></>}. {bestFit.label}, {bestFit.detail}.
@@ -173,6 +177,18 @@ export default function TryOn({ productName, kind, size: startSize, onClose, onC
                 <button className="btn-pill outline" onClick={() => setStep({ name: "intro" })}>Back</button>
               </div>
             </>
+          )}
+
+          {step.name === "measure" && (
+            <MeasureScan
+              key={step.attempt}
+              heightCm={heightCm}
+              unit={unit}
+              needs={kind === "tee" ? "chest" : "hips"}
+              onUse={applyScan}
+              onRetry={() => setStep({ name: "measure", attempt: step.attempt + 1 })}
+              onCancel={() => setStep({ name: "intro" })}
+            />
           )}
 
           {step.name === "snapshot" && (
@@ -320,22 +336,14 @@ function Fitting({ source, kind, heightCm, bodyCm, best, size, unit, onSnapshot,
 
     if (source.kind === "camera") {
       (async () => {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          fail(window.isSecureContext ? "This browser can't open the camera. Use a photo instead." : "The camera needs a secure (https) connection. Use a photo instead.");
-          return;
-        }
         try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          stream = await startCamera(videoRef.current!, "Use a photo instead.");
         } catch (e) {
-          fail(cameraError(e));
+          fail((e as Error).message);
           return;
         }
         if (cancelled) return stream.getTracks().forEach((t) => t.stop());
         const video = videoRef.current!;
-        video.srcObject = stream;
-        if (!video.videoWidth) await new Promise((r) => video.addEventListener("loadedmetadata", r, { once: true }));
-        await video.play().catch(() => {});
-        if (cancelled) return;
         setSize(video.videoWidth, video.videoHeight);
         setHint("Loading body tracking…");
 
@@ -474,12 +482,4 @@ function FeetInchesField({ cm, onChange }: { cm: string; onChange: (cm: string) 
       <span>in</span>
     </div>
   );
-}
-
-function cameraError(e: unknown) {
-  const name = (e as DOMException)?.name;
-  if (name === "NotAllowedError") return "Camera access was blocked. Allow it in your browser settings, or use a photo instead.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera found. Use a photo instead.";
-  if (name === "NotReadableError") return "The camera is being used by another app. Close it and try again.";
-  return "Couldn't open the camera. Use a photo instead.";
 }
