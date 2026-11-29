@@ -16,6 +16,8 @@ import colourGreen from "./assets/colour-green.jpg";
 import colourCharcoal from "./assets/colour-charcoal.jpg";
 import fabricBamboo from "./assets/fabric-bamboo.jpg";
 import fabricMf from "./assets/fabric-mf.jpg";
+import fabricWave from "./assets/fabric-wave.gif";
+import fabricWaveStill from "./assets/fabric-wave-still.jpg";
 import fabricVita from "./assets/fabric-vita.jpg";
 import waveLounge from "./assets/wave-lounge.jpg";
 import spaPool from "./assets/spa-pool.jpg";
@@ -31,6 +33,6 @@ export const img = {
   logoFullDark, logoWaveDark, logoWaveLight, logoStackedLight,
   heroFlatlay, teeFront, teeBack, flatlaySet, cropLeggings, cropWall, cropMaterials,
   colourNavy, colourOffwhite, colourLightblue, colourGreen, colourCharcoal,
-  fabricBamboo, fabricMf, fabricVita, waveLounge, spaPool,
+  fabricBamboo, fabricMf, fabricWave, fabricWaveStill, fabricVita, waveLounge, spaPool,
   prodTeeNavy, prodLeggingsNavy, prodLeggingsGreen, meditatePool, waterfall, skylineYoga, gymSunset,
 };

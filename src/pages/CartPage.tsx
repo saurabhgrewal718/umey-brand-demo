@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { FREE_SHIPPING_THRESHOLD, money, products } from "../data";
+import { FREE_SHIPPING_THRESHOLD, money, pairsFor, products } from "../data";
 import { useCart } from "../cart";
 import { useI18n } from "../i18n";
 import ProductCard from "../components/ProductCard";
@@ -10,8 +10,8 @@ export default function CartPage() {
   const nav = useNavigate();
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
-  const inCart = new Set(lines.map((l) => l.pid));
-  const cross = [...products.filter((p) => !inCart.has(p.id)), ...products.filter((p) => inCart.has(p.id))].slice(0, 4);
+  // The matching piece for each item in the cart comes first, in the same colour where it exists.
+  const cross = pairsFor(lines);
 
   return (
     <>
@@ -33,9 +33,9 @@ export default function CartPage() {
               return (
                 <div key={`${l.pid}-${l.colour}-${l.size}`} className="cart-line">
                   <div className="cart-prod">
-                    <Link to={`/product/${p.id}`} className="cart-img"><img src={p.images[0]} alt={p.alt} /></Link>
+                    <Link to={`/product/${p.id}?colour=${encodeURIComponent(l.colour)}`} className="cart-img"><img src={p.images[0]} alt={p.alt} /></Link>
                     <div>
-                      <Link to={`/product/${p.id}`}>{p.name}</Link>
+                      <Link to={`/product/${p.id}?colour=${encodeURIComponent(l.colour)}`}>{p.name}</Link>
                       <div className="muted">{l.colour} · {l.size}</div>
                       <div className="muted">{money(p.price)}</div>
                       <button className="link-btn underline small muted" onClick={() => remove(i)}>{t("Remove")}</button>
@@ -71,7 +71,14 @@ export default function CartPage() {
       <section className="section sand">
         <h2>Pairs well with</h2>
         <div className="scroll-m grid-4">
-          {cross.map((p) => <ProductCard key={p.id} p={p} />)}
+          {cross.map(({ product, match }) => (
+            <ProductCard
+              key={product.id}
+              p={product}
+              colour={match?.colour}
+              note={match && (match.colour ? `Matches your ${match.with.name} in ${match.colour}` : `Goes with your ${match.with.name}`)}
+            />
+          ))}
         </div>
       </section>
     </>

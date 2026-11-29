@@ -5,9 +5,12 @@ type Lang = "en" | "nl";
 // Header, footer and primary buttons are translated in this demo. Everything else stays English.
 const nl: Record<string, string> = {
   Shop: "Winkel",
-  Meditation: "Meditatie",
-  About: "Over ons",
-  Journal: "Blog",
+  "Shop All": "Alles shoppen",
+  "Shop by Intention": "Shop op intentie",
+  "Our Philosophy": "Onze filosofie",
+  "Our Story": "Ons verhaal",
+  "Our Fabrics": "Onze stoffen",
+  Journal: "Journal",
   Search: "Zoeken",
   Account: "Account",
   Bag: "Winkelmand",
@@ -16,7 +19,7 @@ const nl: Record<string, string> = {
   Privacy: "Privacy",
   Terms: "Voorwaarden",
   Contact: "Contact",
-  "All products": "Alle producten",
+  "Shipping & Returns": "Verzending & retouren",
   "Shop the collection": "Bekijk de collectie",
   "View all": "Alles bekijken",
   "Add to cart": "In winkelmand",
@@ -28,8 +31,8 @@ const nl: Record<string, string> = {
   "Find your size": "Vind je maat",
   Subscribe: "Aanmelden",
   "Send message": "Verstuur bericht",
-  "Start here": "Begin hier",
-  "Load more": "Meer laden",
+  "Join Umey": "Word lid van Umey",
+  "Discover our philosophy": "Ontdek onze filosofie",
   Menu: "Menu",
 };
 

@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { FormEvent, useState } from "react";
+import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { img } from "../images";
 import Accordion from "../components/Accordion";
@@ -9,13 +9,8 @@ const QS = TOPICS.flatMap((t) => [1, 2].map((n) => ({ topic: t, id: `${t}-${n}`,
 
 export default function Help() {
   const { t } = useI18n();
-  const { hash } = useLocation();
   const [topic, setTopic] = useState("Shipping");
   const [sent, setSent] = useState(false);
-
-  useEffect(() => {
-    if (hash === "#contact") document.getElementById("contact")?.scrollIntoView();
-  }, [hash]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -31,17 +26,20 @@ export default function Help() {
 
       <section className="section help pt0">
         <div>
-          <h2 className="h3 serif">Frequently asked questions</h2>
+          <h2 className="h3">Frequently asked questions</h2>
           <div className="chips">
             {TOPICS.map((c) => (
               <button key={c} className={`chip ${topic === c ? "on" : ""}`} aria-pressed={topic === c} onClick={() => setTopic(c)}>{c}</button>
             ))}
           </div>
           <Accordion key={topic} items={QS.filter((q) => q.topic === topic).map((q) => ({ id: q.id, label: q.label, body: "[Answer copy]" }))} />
+          <p className="small" style={{ marginTop: 20 }}>
+            More detail: <Link to="/shipping-returns" className="underline">Shipping &amp; Returns</Link> · <Link to="/size-guide" className="underline">Size guide</Link>
+          </p>
         </div>
 
-        <div id="contact" className="panel blue">
-          <h2 className="h3 serif">Send us a message</h2>
+        <div id="contact" className="panel blue anchor">
+          <h2 className="h3">Send us a message</h2>
           {sent ? (
             <p role="status" className="strong">Message received. (Demo: nothing was sent.)</p>
           ) : (

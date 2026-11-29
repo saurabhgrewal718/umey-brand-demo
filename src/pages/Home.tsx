@@ -1,9 +1,12 @@
 import { FormEvent, useRef, useState } from "react";
+import { useInView } from "../useInView";
 import { Link } from "react-router-dom";
 import { COLOURS, FABRICS, JOURNAL, POSTS, SLOGANS, money, products } from "../data";
 import { useI18n } from "../i18n";
 import { img } from "../images";
 import ProductCard from "../components/ProductCard";
+import IntentionCard from "../components/IntentionCard";
+import FabricImage from "../components/FabricImage";
 
 function InstaGlyph({ size = 16 }: { size?: number }) {
   return (
@@ -22,6 +25,7 @@ export default function Home() {
   const [done, setDone] = useState(false);
   const [spot, setSpot] = useState<string | null>(null);
   const track = useRef<HTMLDivElement>(null);
+  const [brandRef, brandSeen] = useInView<HTMLElement>();
 
   const subscribe = (e: FormEvent) => {
     e.preventDefault();
@@ -35,8 +39,8 @@ export default function Home() {
         <img className="hero-img" src={img.heroFlatlay} alt="Umey fabrics and folded leggings on a stone table in a palm-lined sanctuary" />
         <div className="hero-scrim" />
         <div className="hero-text">
-          <h1>Be the vision.</h1>
-          <p>Designed for the body, aligned with the mind.</p>
+          <h1>Move with intention.</h1>
+          <p>Designed for the body. Aligned with the mind.</p>
           <Link to="/shop" className="btn-pill light">{t("Shop the collection")}</Link>
         </div>
         <button className="pause" aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused((p) => !p)}>
@@ -51,7 +55,6 @@ export default function Home() {
 
       <section className="section center statement">
         <h2 className="xl">Where mindset meets movement.</h2>
-        <p className="body">Umey creates the future of sportswear by converting inner vision into luxury performance apparel.</p>
       </section>
 
       <section className="section pt0">
@@ -59,7 +62,7 @@ export default function Home() {
           <h2>Featured</h2>
           <Link to="/shop" className="underline">{t("View all")}</Link>
         </div>
-        <div className="scroll-m grid-3">
+        <div className="scroll-m grid-3 featured">
           {products.slice(0, 3).map((p) => (
             <ProductCard key={p.id} p={p} />
           ))}
@@ -67,29 +70,24 @@ export default function Home() {
       </section>
 
       <section className="section sand">
-        <h2>Shop by colour</h2>
+        <div className="row-between">
+          <h2>Shop by Intention</h2>
+          <Link to="/intention" className="underline">Explore all intentions</Link>
+        </div>
+        <p className="body">Find the colour that reflects your intention.</p>
         <div className="scroll-m grid-5">
-          {COLOURS.map((c) => (
-            <Link key={c.name} to={`/shop?colour=${encodeURIComponent(c.name)}`} className="colour-card">
-              <img src={c.img} alt={c.alt} loading="lazy" />
-              <div className="colour-panel" style={{ background: c.bg, color: c.fg }}>
-                <div className="serif colour-name">{c.name}</div>
-                <div>{c.word}</div>
-                <span className="underline">Shop {c.name.toLowerCase()}</span>
-              </div>
-            </Link>
-          ))}
+          {COLOURS.map((c) => <IntentionCard key={c.word} c={c} />)}
         </div>
       </section>
 
       <section className="section">
         <h2>The fabrics</h2>
-        <p className="body" style={{ marginBottom: 32 }}>Umey Labs is where every piece is designed and refined with intention, balancing sustainability, design and performance.</p>
-        <div className="scroll-m grid-3">
+        <p className="body" style={{ marginBottom: 32 }}>Thoughtfully selected materials, combining comfort, performance and responsible design. Every detail serves a purpose.</p>
+        <div className="scroll-m grid-3 fabric-cards">
           {FABRICS.map((f) => (
-            <Link key={f.slug} to={`/fabric/${f.slug}`} className="card">
-              <div className="ratio34"><img src={f.img} alt={f.alt} loading="lazy" /></div>
-              <div className="serif fabric-name">{f.name}</div>
+            <Link key={f.slug} to={`/fabrics#${f.slug}`} className="card">
+              <div className="ratio34"><FabricImage f={f} /></div>
+              <div className="display fabric-name">{f.name}</div>
               <p className="muted">{f.text}</p>
               <span className="underline">Learn about this fabric</span>
             </Link>
@@ -100,9 +98,9 @@ export default function Home() {
       <section className="split blue">
         <img src={img.waveLounge} alt="A sculpted wave-shaped lounger beside still water" className="split-img" />
         <div className="split-text">
-          <h2 className="xl">Stillness feels as powerful as action.</h2>
-          <p className="body">Umey is worn in training, creation and everyday life as a reminder of focus, resilience and vision.</p>
-          <Link to="/meditation" className="btn-pill outline">Explore meditation</Link>
+          <h2 className="xl">The power of balance.</h2>
+          <p className="body">Between ambition and awareness. Movement and recovery. Strength and stillness. We believe finding your balance is essential to moving forward.</p>
+          <Link to="/philosophy" className="btn-pill outline">{t("Discover our philosophy")}</Link>
         </div>
       </section>
 
@@ -112,17 +110,18 @@ export default function Home() {
           <img src={img.spaPool} alt="A quiet spa pool lit by a circular wall light" />
           <div className="banner-scrim" />
           <div className="banner-text">
-            <h2 className="xxl">New to umey?</h2>
-            <Link to="/about" className="btn-pill light">{t("Start here")}</Link>
+            <h2 className="xxl">New to Umey?</h2>
+            <Link to="/account?view=join" className="btn-pill light">{t("Join Umey")}</Link>
           </div>
         </div>
       </section>
 
-      <section className="section navy center slogans">
+      {/* The Wave fades in when the section scrolls into view, then the three messages rise in one by one (styles: .slogans). */}
+      <section ref={brandRef} className={`section navy center slogans ${brandSeen ? "in" : ""}`}>
         <img src={img.logoWaveLight} alt="" className="slogan-mark" />
         <div className="grid-3 gap64">
           {SLOGANS.map((s) => (
-            <p key={s} className="serif">{s}</p>
+            <p key={s} className="display">{s}</p>
           ))}
         </div>
       </section>
@@ -178,10 +177,10 @@ export default function Home() {
           <Link to="/journal" className="underline">Read more</Link>
         </div>
         <div className="scroll-m grid-3">
-          {JOURNAL.map((j, i) => (
+          {JOURNAL.slice(0, 3).map((j, i) => (
             <Link key={i} to="/journal" className="card">
               <div className="ratio32"><img src={j.img} alt={j.alt} loading="lazy" /></div>
-              <div className="serif journal-title">[Article title]</div>
+              <div className="display journal-title">[Article title]</div>
               <div className="muted small">[Date] · [Read time]</div>
             </Link>
           ))}
@@ -189,8 +188,8 @@ export default function Home() {
       </section>
 
       <section className="section char center">
-        <h2>[Newsletter headline]</h2>
-        <p className="light">[Incentive line, e.g. early access at launch]</p>
+        <h2>Stay in motion.</h2>
+        <p className="light">Be the first to discover new collections, stories and what’s next for Umey.</p>
         {done ? (
           <p role="status" className="strong">Thanks, {email} is on the list. (Demo: nothing was sent.)</p>
         ) : (

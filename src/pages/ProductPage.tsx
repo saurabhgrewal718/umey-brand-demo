@@ -1,22 +1,33 @@
 import { lazy, Suspense, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { COLOUR_HEX, COLOUR_WORD, money, products } from "../data";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { COLOUR_HEX, COLOUR_WORD, FABRICS, money, pairsFor, products } from "../data";
 import { useCart } from "../cart";
 import { useI18n } from "../i18n";
 import { img } from "../images";
 import Accordion from "../components/Accordion";
 import ProductCard from "../components/ProductCard";
+import SizeTable from "../components/SizeTable";
 
 // Loaded only when opened, so MediaPipe isn't in the main bundle.
 const TryOn = lazy(() => import("../components/TryOn"));
 
+// Remount per product and per requested colour, so the selection never carries over from the previous product.
 export default function ProductPage() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  return <ProductView key={`${id}-${params.get("colour") ?? ""}`} />;
+}
+
+function ProductView() {
   const { id } = useParams();
   const p = products.find((x) => x.id === id);
   const { add } = useCart();
   const { t } = useI18n();
   const nav = useNavigate();
-  const [colour, setColour] = useState(p?.colours[0] ?? "");
+  // ?colour= preselects a colour (links from Shop by Intention and from "Pairs well with").
+  const [params] = useSearchParams();
+  const asked = params.get("colour") ?? "";
+  const [colour, setColour] = useState(p?.colours.includes(asked) ? asked : p?.colours[0] ?? "");
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [imgIdx, setImgIdx] = useState(0);
@@ -42,7 +53,9 @@ export default function ProductPage() {
     nav("/cart");
   };
 
-  const related = products.filter((x) => x.id !== p.id).slice(0, 4);
+  // The pieces made to go with this one come first.
+  const related = pairsFor([{ pid: p.id, colour }]).map((s) => s.product);
+  const fabric = FABRICS.find((f) => f.name === p.fabric);
 
   return (
     <>
@@ -69,10 +82,10 @@ export default function ProductPage() {
           <p className="body">[Short product description, two or three lines]</p>
 
           <div>
-            <div className="label">Colour: <b>{colour}</b> · {COLOUR_WORD[colour]}</div>
+            <div className="label">Intention: <b>{COLOUR_WORD[colour]}</b> · {colour}</div>
             <div className="swatches">
               {p.colours.map((c) => (
-                <button key={c} aria-label={c} aria-pressed={colour === c} className={`swatch ${colour === c ? "on" : ""}`} style={{ background: COLOUR_HEX[c] }} onClick={() => setColour(c)} />
+                <button key={c} aria-label={`${COLOUR_WORD[c]}, ${c}`} title={`${COLOUR_WORD[c]} · ${c}`} aria-pressed={colour === c} className={`swatch ${colour === c ? "on" : ""}`} style={{ background: COLOUR_HEX[c] }} onClick={() => setColour(c)} />
               ))}
             </div>
           </div>
@@ -90,8 +103,13 @@ export default function ProductPage() {
             {error && <p role="alert" className="error">{error}</p>}
             {guide && (
               <div className="guide">
-                <b>[Size guide table]</b>
-                <p className="muted small">Placeholder for chest, waist and length measurements per size.</p>
+                {(p.tryOn ? [p.tryOn] : (["tee", "leggings"] as const)).map((k) => (
+                  <div key={k}>
+                    {!p.tryOn && <b>{k === "tee" ? "Top" : "Bottom"}</b>}
+                    <SizeTable kind={k} />
+                  </div>
+                ))}
+                <p className="muted small">Demo values. <Link to="/size-guide" className="underline">Full size guide</Link></p>
               </div>
             )}
           </div>
@@ -112,8 +130,8 @@ export default function ProductPage() {
           <Accordion
             items={[
               { id: "d", label: "Details and fit", body: "[Details and fit copy]" },
-              { id: "m", label: "Materials and care", body: <>{p.fabric}. <Link to={`/fabric/${p.fabric.toLowerCase().replace(/ /g, "-")}`} className="underline">About this fabric</Link></> },
-              { id: "s", label: "Shipping and returns", body: <>[Shipping and returns copy] <Link to="/help" className="underline">See FAQ</Link></> },
+              { id: "m", label: "Materials and care", body: <><b>{p.fabric}.</b> {fabric?.text} [Care instructions] <Link to={`/fabrics#${fabric?.slug}`} className="underline">About this fabric</Link></> },
+              { id: "s", label: "Shipping and returns", body: <>[Shipping and returns copy] <Link to="/shipping-returns" className="underline">Shipping &amp; Returns</Link> · <Link to="/help" className="underline">FAQ</Link></> },
               { id: "u", label: "Sustainability", body: "[Sustainability copy]" },
             ]}
           />
@@ -123,8 +141,8 @@ export default function ProductPage() {
       <section className="labs sand">
         <div className="labs-img"><img src={img.cropMaterials} alt="Recycled pellets, yarn spool and material cards on a stone table" /></div>
         <div>
-          <h2>Designed in Umey Labs</h2>
-          <p className="body">Every product is designed and refined with intention, balancing sustainability, high-end design, quality and performance. Responsible material choices never compromise comfort, durability or function.</p>
+          <h2>Designed with intention</h2>
+          <p className="body">Every product is designed and refined until sustainability, design, quality and performance are in balance. Responsible material choices never compromise comfort, durability or function.</p>
         </div>
       </section>
 

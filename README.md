@@ -11,10 +11,22 @@ npm run dev      # http://localhost:5173  (also on your LAN, for phone demos)
 Static build: `npm run build && npm run preview`. The build uses relative paths, so `dist/` can be hosted in any folder.
 
 ## Flow to show
-Home → Shop (filters, sort, load more, editorial band) → Product (size required) → Cart (qty, remove, free-shipping bar) → Checkout (mock of Shopify's hosted checkout) → Order confirmed.
-Also: Shop by colour (filters the shop), fabric pages, About, Help (FAQ topics + contact form), search, EN/NL toggle (header, footer, main buttons only), mobile menu, sticky Add to cart on mobile.
-Newsletter pop-up: shows once per visitor after 8 seconds or on exit intent (Home only). Footer link "Demo: show newsletter pop-up" opens it any time.
+Home → Shop All (filters, sort, editorial band, every product shown at once) → Product (size required) → Cart (qty, remove, free-shipping bar) → Checkout (mock of Shopify's hosted checkout) → Order confirmed.
+Main navigation: Shop All | Shop by Intention | Our Philosophy (dropdown: Our Story, The Wave, Our Fabrics) | Journal.
+Also: Help (FAQ topics + contact form), Shipping & Returns, Size guide, Join Umey / Sign in, search, EN/NL toggle (header, footer, main buttons only), mobile menu, sticky Add to cart on mobile.
 "As seen on you": arrows scroll the carousel, "+" opens a shop-the-look card.
+
+## Revision 2 (client feedback round 1)
+- **Typography:** headlines are Plus Jakarta Sans, text and navigation stay Inter. `/typography` (footer: "Demo: typography system") shows the system next to the logo. To try another headline face, change `--display` in `src/styles.css`.
+- **Shop by Intention:** the homepage cards lead with the intention and show the colour underneath. Each card opens the shop filtered to that intention (`/shop?intention=Calm`), and the shop's Colour filter is now an Intention filter. `/intention` is the dedicated page: one section per intention with its pieces. A product opened from an intention starts in that colour.
+- **Our Fabrics** (`/fabrics`): composition, properties and the reason for each fabric. "Learn about this fabric" links land on that fabric's section. Old `/fabric/...` links redirect here.
+- **Our Philosophy** (`/philosophy`, was About): mission and vision separated, three core values, The Wave, "Designed with intention" (was Umey Labs). The copy is a draft for the client to review.
+- **Brand section animation (home, dark blue):** when the section scrolls into view The Wave fades in, then the three messages rise in one by one. It plays once per visit and is reduced to a short fade for visitors who ask for reduced motion. Timings are in `src/styles.css` under `.slogans`.
+- **Pairs well with (cart):** recommends the matching pieces for what is in the cart, in the same colour where it exists. The sets are the `pairs` field per product in `src/data.ts`.
+- **Join Umey / Sign in** (`/account`): a simple register and sign-in page. "Join Umey" on the homepage opens it.
+- **Newsletter pop-up:** new welcome copy. Shows once per visitor after 15 seconds of browsing or on exit intent, on any page except cart, checkout, order confirmed and account. Footer link "Demo: show newsletter pop-up" opens it any time.
+- **Size guide:** `/size-guide` and the Size guide link on the product page show the size charts from `src/data.ts` (cm or inches).
+- Meditation is no longer in the navigation and its stub page is removed.
 
 ## Find your size (fit guide)
 Tops and bottoms show a **Find your size** button under Add to cart.
@@ -34,12 +46,17 @@ Tops and bottoms show a **Find your size** button under Add to cart.
 
 ## Placeholders (say this to the client)
 - Product names, prices, categories, the €150 free-shipping threshold: demo values in `src/data.ts`.
-- Bracketed text ([Offer headline], @[username], [Article title]) is still to be written.
-- Forms send nothing. Cart is kept in localStorage.
-- Meditation, Journal, Account and legal pages are stub pages (not designed).
+- The colour-intention pairs (Calm = Deep navy, etc.), the coordinated sets and the 15% welcome offer are placeholders until the client confirms them.
+- Fabric specifications and sustainability claims come from the brand deck and are not verified. The Our Fabrics page says so in a banner.
+- Bracketed text ([One line on what calm means at Umey], @[username], [Article title], [Care instructions]) is still to be written.
+- Forms send nothing, and no account is created. Cart is kept in localStorage.
+- Journal is an index of placeholder articles. Shipping & Returns is structure only. Legal pages are stubs.
+- The three messages in the dark blue brand section and the last headline on Our Philosophy are not final.
 
 ## Brand notes
-- Canela (secondary typeface) is shown as Playfair Display until a web licence is available.
+- Headlines: Plus Jakarta Sans, the closest match to the wordmark of the faces compared (round bowls, curved tail on the "y"). It is under the SIL Open Font Licence, so it can also be used in print and on packaging. The serif (Canela, shown as Playfair Display) is no longer used.
+- The logo and The Wave are always the supplied image files, never typed in the headline font.
 - Photography comes from the brand deck. Images showing other brands' logos were left out. Some remaining images are mood references or AI concepts, the "customer" photos in As seen on you are stand-ins, and most files are low resolution. Replace them with real shoot photography before launch.
+- The Recycled MF 4-Way fabric image is an animated loop taken from a Pinterest pin (`src/assets/fabric-wave.gif`, 480×270, 2.3 MB). It is a placeholder: the rights are not cleared and the resolution is low. The previous photo is still in `src/assets/fabric-mf.jpg`.
 - Only four real product visuals exist in the deck (tee front, tee back, flatlay set, leggings). Products 05-07 are crops of those, so some cards look similar.
 - Palette tokens are in `src/styles.css` `:root`.
