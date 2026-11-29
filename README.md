@@ -10,6 +10,9 @@ npm run dev      # http://localhost:5173  (also on your LAN, for phone demos)
 ```
 Static build: `npm run build && npm run preview`. The build uses relative paths, so `dist/` can be hosted in any folder.
 
+## Hosting
+Live at https://saurabhgrewal718.github.io/umey-brand-demo/ (GitHub Pages). Every push to `main` rebuilds and republishes the site through `.github/workflows/deploy.yml`; it takes a minute or two. The site and this repository are public.
+
 ## Flow to show
 Home → Shop All (filters, sort, editorial band, every product shown at once) → Product (size required) → Cart (qty, remove, free-shipping bar) → Checkout (mock of Shopify's hosted checkout) → Order confirmed.
 Main navigation: Shop All | Shop by Intention | Our Philosophy (dropdown: Our Story, The Wave, Our Fabrics) | Journal.
