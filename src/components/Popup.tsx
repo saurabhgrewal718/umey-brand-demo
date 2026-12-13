@@ -1,5 +1,13 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { img } from "../images";
+import { useI18n } from "../i18n";
+import { CloseIcon, LayersIcon, StarIcon, TicketIcon } from "./icons";
+
+const BENEFITS = [
+  { Icon: TicketIcon, a: "15% off", b: "your first order" },
+  { Icon: LayersIcon, a: "Early access", b: "to collections" },
+  { Icon: StarIcon, a: "Exclusive", b: "benefits" },
+];
 
 const KEY = "umey-brand-demo-popup-seen";
 const DELAY_MS = 15000;
@@ -10,6 +18,8 @@ export default function Popup({ forceOpen, enabled }: { forceOpen: boolean; enab
   const [open, setOpen] = useState(forceOpen);
   const [done, setDone] = useState(false);
   const [email, setEmail] = useState("");
+  const { t } = useI18n();
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (forceOpen || !enabled) return;
@@ -43,6 +53,7 @@ export default function Popup({ forceOpen, enabled }: { forceOpen: boolean; enab
 
   useEffect(() => {
     if (!open) return;
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -55,31 +66,35 @@ export default function Popup({ forceOpen, enabled }: { forceOpen: boolean; enab
     setDone(true);
   };
 
+  // The two-column pop-up (photo left, copy right) with the Umey Circle copy from the client's reference (13 Dec).
+  // Everything must fit in one view: spacing tightens on short desktop windows, and on phones the photo gives up height first.
   return (
     <div className="popup-bg" onClick={close}>
-      <div role="dialog" aria-modal="true" aria-label="Welcome offer" className="popup" onClick={(e) => e.stopPropagation()}>
-        <img src={img.waveLounge} alt="A sculpted wave-shaped lounger beside still water" className="popup-img" />
+      <div role="dialog" aria-modal="true" aria-labelledby="pop-title" className="popup" onClick={(e) => e.stopPropagation()}>
+        <div className="popup-img">
+          <img src={img.joinWoman} alt="Woman in a navy crop top and shorts seated on a court" style={{ objectPosition: "50% 20%" }} />
+        </div>
+        <button ref={closeRef} className="icon-btn popup-close" aria-label={t("Close")} onClick={close}><CloseIcon /></button>
         <div className="popup-body">
-          <button className="popup-close" aria-label="Close" onClick={close}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <line x1="5" y1="5" x2="19" y2="19" />
-              <line x1="19" y1="5" x2="5" y2="19" />
-            </svg>
-          </button>
           <img src={img.logoWaveDark} alt="" className="popup-mark" />
-          <h2>Welcome to Umey.</h2>
-          <p className="body">Join our community and enjoy 15% off your first order.</p>
+          <h2 id="pop-title">{t("Join Umey Circle.")}</h2>
+          <p className="body">{t("Become part of our world and enjoy 15% off your first order, early access to new collections and exclusive member benefits.")}</p>
+          <ul className="popup-perks">
+            {BENEFITS.map(({ Icon, a, b }) => (
+              <li key={a}><Icon /><span>{t(a)}<br />{t(b)}</span></li>
+            ))}
+          </ul>
           {done ? (
-            <p role="status" className="strong">Welcome. Your offer is on its way to {email}. (Demo: nothing was sent.)</p>
+            <p role="status" className="popup-done">{t("Welcome to Umey Circle. Your welcome code is on its way to")} {email}. <span className="muted">(Demo: nothing was sent.)</span></p>
           ) : (
-            <form onSubmit={submit} className="stack">
-              <label htmlFor="pop-email" className="strong">Email address</label>
-              <input id="pop-email" type="email" required className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <p className="small muted">[Consent line] Terms of Use · Privacy Policy. Unsubscribe at any time.</p>
-              <button className="btn-pill dark">Unlock your welcome offer</button>
-              <p className="small muted">[Offer fine print, e.g. valid for 14 days]</p>
+            <form onSubmit={submit} className="popup-form">
+              <label htmlFor="pop-email">{t("Email address")}</label>
+              <input id="pop-email" type="email" required autoComplete="email" className="field" placeholder={t("Enter your email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <p className="small muted">[Consent line] Unsubscribe at any time.</p>
+              <button className="btn dark tall">{t("Become a member")}</button>
             </form>
           )}
+          <p className="popup-note">{t("Complimentary membership. More than what you wear.")}</p>
         </div>
       </div>
     </div>

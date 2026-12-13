@@ -7,6 +7,7 @@ import "@fontsource/inter/600.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import App from "./App";
 import { CartProvider } from "./cart";
+import { ClosetProvider } from "./closet";
 import { I18nProvider } from "./i18n";
 import "./styles.css";
 
@@ -15,7 +16,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <HashRouter>
       <I18nProvider>
         <CartProvider>
-          <App />
+          <ClosetProvider>
+            <App />
+          </ClosetProvider>
         </CartProvider>
       </I18nProvider>
     </HashRouter>

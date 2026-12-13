@@ -16,11 +16,13 @@ import SizeGuide from "./pages/SizeGuide";
 import ShippingReturns from "./pages/ShippingReturns";
 import Typography from "./pages/Typography";
 import Placeholder from "./pages/Placeholder";
+import Closet from "./pages/Closet";
+import { FABRIC_ALIASES } from "./data";
 
 // Old fabric links (/fabric/bamboo) land on that fabric's section of Our Fabrics.
 function FabricRedirect() {
   const { slug } = useParams();
-  return <Navigate to={`/fabrics#${slug}`} replace />;
+  return <Navigate to={`/fabrics#${FABRIC_ALIASES[slug ?? ""] ?? slug}`} replace />;
 }
 
 export default function App() {
@@ -39,13 +41,14 @@ export default function App() {
         <Route path="/fabrics" element={<Fabrics />} />
         <Route path="/fabric/:slug" element={<FabricRedirect />} />
         <Route path="/journal" element={<Journal />} />
+        <Route path="/closet" element={<Closet />} />
         <Route path="/account" element={<Account />} />
         <Route path="/help" element={<Help />} />
         <Route path="/size-guide" element={<SizeGuide />} />
         <Route path="/shipping-returns" element={<ShippingReturns />} />
         <Route path="/typography" element={<Typography />} />
         <Route path="/legal/:slug" element={<Placeholder title="Legal page" note="Privacy, terms and cookie pages come from Shopify policies in the real build." />} />
-        <Route path="*" element={<Placeholder title="Page not found" note="This link is not part of the demo flow." />} />
+        <Route path="*" element={<Placeholder title="This page has moved on." note="The link may be old, or the page is still being made. The collection is one tap away." />} />
       </Route>
     </Routes>
   );
